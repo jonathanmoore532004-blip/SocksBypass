@@ -5,19 +5,19 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Show schemes
+      - name: Show project info
         run: xcodebuild -list -project SocksBypass.xcodeproj
       - name: Build
         run: |
-          SCHEME=$(xcodebuild -list -json -project SocksBypass.xcodeproj | python3 -c "import json,sys; d=json.load(sys.stdin)['project']['schemes']; c=[s for s in d if 'test' not in s.lower() and 'bench' not in s.lower()]; print(c[0])")
-          echo "Using scheme: $SCHEME"
-          xcodebuild -project SocksBypass.xcodeproj -scheme "$SCHEME" \
-            -configuration Release -sdk iphoneos -derivedDataPath build \
+          TARGET=$(xcodebuild -list -json -project SocksBypass.xcodeproj | python3 -c "import json,sys; d=json.load(sys.stdin)['project']; t=[x for x in d.get('targets',[]) if 'test' not in x.lower() and 'bench' not in x.lower()]; print(t[0])")
+          echo "Using target: $TARGET"
+          xcodebuild -project SocksBypass.xcodeproj -target "$TARGET" \
+            -configuration Release -sdk iphoneos \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
       - name: Package IPA
         run: |
           mkdir Payload
-          cp -R "$(find build -name '*.app' -path '*Release-iphoneos*' | head -n 1)" Payload/
+          cp -R "$(find build -name '*.app' -path '*iphoneos*' | head -n 1)" Payload/
           zip -r SocksBypass.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
