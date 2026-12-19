@@ -1,0 +1,23 @@
+name: Build IPA
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show schemes
+        run: xcodebuild -list -project SocksBypass.xcodeproj
+      - name: Build
+        run: |
+          xcodebuild -project SocksBypass.xcodeproj -scheme SocksBypass \
+            -configuration Release -sdk iphoneos -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Package IPA
+        run: |
+          mkdir Payload
+          cp -R "$(find build -name '*.app' -path '*Release-iphoneos*' | head -n 1)" Payload/
+          zip -r SocksBypass.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipa
+          path: SocksBypass.ipa
